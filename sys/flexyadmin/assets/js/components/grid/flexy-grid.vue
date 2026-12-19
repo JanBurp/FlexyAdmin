@@ -1462,6 +1462,7 @@ export default {
                     :readonly="isReadonly(cell.name)"
                     :options="fields[cell.name]"
                     :assetOptions="assetOptions"
+                    :thumbLink="!isMediaThumbs()"
                     >
                   </flexy-grid-cell>
 
