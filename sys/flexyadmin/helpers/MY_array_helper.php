@@ -219,7 +219,7 @@ function array2json($arr)
                 $str .= $value;
             }
             // Other booleans
-            elseif ($value === false || $value===null) {
+            elseif ($value === false || $value === null) {
                 $str .= 'false';
             } elseif ($value === true) {
                 $str .= 'true';
@@ -1080,11 +1080,13 @@ function find_max($a, $k = NULL)
  * @return mixed
  * @author Jan den Besten
  */
-function array_last($a)
-{
-    $l = count($a);
-    $s = array_slice($a, $l - 1, 1);
-    return current($s);
+if (!function_exists('array_last')) {
+    function array_last($a)
+    {
+        $l = count($a);
+        $s = array_slice($a, $l - 1, 1);
+        return current($s);
+    }
 }
 
 /**
