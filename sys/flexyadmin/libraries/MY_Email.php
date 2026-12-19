@@ -14,6 +14,12 @@ class MY_Email extends CI_Email {
   private $CI;
 
   /**
+   * Security: set to FALSE before send() for emails with secrets (passwords, reset links).
+   * The body of such an email is not logged (mailbox). Is reset to TRUE after each send().
+   */
+  public $log_body = TRUE;
+
+  /**
    * Houdt bij naar hoeveel adressen
    */
   private $total_send_addresses=0;
@@ -85,12 +91,14 @@ class MY_Email extends CI_Email {
 
     $this->CI->load->model('log_activity');
     if ($send) {
-      $this->CI->log_activity->email( 'Subject: '.$this->subject."\n\nBody: ".$this->body."\n\n".implode_assoc( PHP_EOL, $this->_headers) ,'to', implode(',',$this->_to) );
+      $body = $this->log_body ? $this->body : '[not logged: contains login information]';
+      $this->CI->log_activity->email( 'Subject: '.$this->subject."\n\nBody: ".$body."\n\n".implode_assoc( PHP_EOL, $this->_headers) ,'to', implode(',',$this->_to) );
     }
     else {
       $this->CI->log_activity->email( $this->print_debugger('headers') ,'error', implode(',',$this->_to) );
     }
     $this->_to=array();
+    $this->log_body = TRUE;
     if ($send and $auto_clear) $this->clear();
     return $send;
   }

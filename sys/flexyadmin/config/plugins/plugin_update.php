@@ -9,6 +9,8 @@
 |
 */
 
+// Security: also for CMS users (not only super admins), the plugin checks finer rights itself
+$config['admin_rights'] = 'cms';
 $config['admin_api_method']        = '_admin_api';
 $config['home_method']             = '_admin_homepage';
 // $config['logout_method']        = '_admin_logout';

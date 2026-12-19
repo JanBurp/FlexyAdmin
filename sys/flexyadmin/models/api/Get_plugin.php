@@ -23,17 +23,19 @@ class get_plugin extends Api_Model {
     if ($this->args['plugin']) {
       $args = explode('/',$this->args['plugin']);
       $plugin  = 'plugin_'.array_shift($args);
+      if (!$this->plugin_handler->allowed_to_call($plugin)) return $this->_result_norights();
       $help    = $this->documentation->get( $this->config->item('SYS').'flexyadmin/libraries/plugins/'.ucfirst($plugin).'.php', '<br>' );
       if (empty($help)) $help = $this->documentation->get( $this->config->item('SITE').'libraries/plugins/'.ucfirst($plugin).'.php', '<br>' );
+      if (!is_array($help)) $help = array();
 
       $content = $this->plugin_handler->call_plugin_admin_api($plugin,$args,$help);
       if (empty($content)) {
-        $content = '<h2>'.$help['short'].'</h2>'.trim(trim($help['long']),'<br>');
+        $content = '<h2>'.el('short',$help,'').'</h2>'.trim(trim((string) el('long',$help,'')),'<br>');
       }
       // title
       $ui_name = el(array($plugin,'config','title'),$this->plugin_handler->plugins);
       if (empty($ui_name)) $ui_name = lang($plugin);
-      if (substr($ui_name,0,1)==='[') $ui_name = ucfirst(str_replace(array('Plugin_','_'),array('',' '),$help['name']));
+      if (substr((string) $ui_name,0,1)==='[') $ui_name = ucfirst(str_replace(array('Plugin_','_'),array('',' '),(string) el('name',$help,$plugin)));
       if (empty($ui_name)) $ui_name = ucfirst(str_replace(array('plugin_','_'),array('',' '),$plugin));
 
       // RESULT

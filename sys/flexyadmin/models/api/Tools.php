@@ -12,6 +12,8 @@ use Defuse\Crypto\Crypto;
  */
 
 class Tools extends Api_Model {
+
+  private $regex_error = FALSE;
   
 	public function __construct() {
 		parent::__construct();
@@ -26,6 +28,16 @@ class Tools extends Api_Model {
     $name=explode(".",$name);
     $name=$name[0];
     return date("Y-m-d").'_'.$name;
+  }
+
+  /**
+   * Security: may a (non super admin) user use this table in tools?
+   * No system tables (cfg, log, res, rel) and at least $minimal rights.
+   */
+  private function _is_allowed_table($table, $minimal=RIGHTS_EDIT) {
+    if (!in_array($table, $this->data->list_tables())) return FALSE;
+    if (in_array(get_prefix($table,'_'), array('cfg','log','res','rel'))) return FALSE;
+    return ( $this->flexy_auth->has_rights($table) >= $minimal );
   }
 
   private function _sql($sql,$super_admin=TRUE) {
@@ -55,20 +67,27 @@ class Tools extends Api_Model {
       return $this->_result_ok();
     }
 
+    $uploaded = $file;
     $type = get_suffix($file,'.');
     if ($type=='zip') {
-      $zip = new ZipArchive;
-      $res = $zip->open($folder.$file);
-      if ($res === TRUE) {
-        $zip->extractTo($folder);
-        $zip->close();
-      }
       $file = remove_suffix($file,'.');
       $file = str_replace(array('_sql','_txt'),array('.sql','.txt'),$file);
+      // Security: only extract the expected .sql/.txt file, no paths (zip slip) or other files
+      $zip = new ZipArchive;
+      $res = $zip->open($folder.$uploaded);
+      $ok  = FALSE;
+      if ($res === TRUE) {
+        $ok = ( basename($file)===$file and in_array(get_suffix($file,'.'),array('sql','txt')) and $zip->locateName($file)!==FALSE );
+        if ($ok) $ok = $zip->extractTo($folder, array($file));
+        $zip->close();
+      }
+      @unlink($folder.$uploaded);
+      if (!$ok) return $this->_result_wrong_args();
     }
 
     // Read file
     $data = read_file($folder.$file);
+    @unlink($folder.$file);
     if (empty($data)) return $this->_result_status401();
 
     // Encrypt?
@@ -81,23 +100,25 @@ class Tools extends Api_Model {
     }
     if (empty($sql)) return $this->_result_status401();
 
-    $this->result['data'] = $this->_sql($sql,false);
+    $this->result['data'] = $this->_sql($sql);
     return $this->_result_ok();
   }
 
   public function db_restore() {
-    if (!$this->flexy_auth->can_backup()) return $this->_result_status401();
+    // Security: restoring/importing SQL gives full control over the database, so only for super admins
+    if (!$this->flexy_auth->can_backup() or !$this->flexy_auth->is_super_admin()) return $this->_result_status401();
     return $this->_db_restore();
   }
   
   public function db_import() {
-    if (!$this->flexy_auth->can_use_tools()) return $this->_result_status401();
+    // Security: importing SQL gives full control over the database, so only for super admins
+    if (!$this->flexy_auth->can_use_tools() or !$this->flexy_auth->is_super_admin()) return $this->_result_status401();
 
-    $sql = $this->args['sql'];
+    $sql = el('sql',$this->args);
     unset($this->args['sql']);
     if (empty($sql)) return $this->_result_status401();
 
-    $this->result['data'] = $this->_sql($sql,false);
+    $this->result['data'] = $this->_sql($sql);
     return $this->_result_ok();
   }
 
@@ -105,6 +126,10 @@ class Tools extends Api_Model {
     if (!$this->flexy_auth->can_use_tools()) return false;
 
     $tables = $this->data->list_tables();
+    // Security: non super admins can only export tables they have rights for
+    if (!$this->flexy_auth->is_super_admin()) {
+      $tables = array_values(not_filter_by($this->flexy_auth->get_table_rights(RIGHTS_SHOW), array('cfg','log')));
+    }
     $tables_as_options = array();
     foreach ($tables as $table) {
       $tables_as_options[] = array(
@@ -139,6 +164,19 @@ class Tools extends Api_Model {
     if ($table) {
 
       if (!is_array($fields)) $fields=explode(',',$fields);
+      $fields = array_filter(array_map('trim',$fields));
+
+      // Security: non super admins only in tables they have rights for, not in system tables, no raw SQL
+      if (!$this->flexy_auth->is_super_admin()) {
+        if (!is_string($table) or !$this->_is_allowed_table($table, $aantal>0 ? RIGHTS_ADD : RIGHTS_EDIT)) return $this->_result_norights();
+        foreach ($fields as $field) {
+          if (!is_string($field) or !$this->db->field_exists($field,$table)) return $this->_result_wrong_args();
+        }
+        if (!empty($where)) {
+          $where = $this->_safe_where($where);
+          if ($where===NULL) return $this->_result_wrong_args();
+        }
+      }
 
       // create rows in table
       if ( $aantal>0 ) {
@@ -230,8 +268,16 @@ class Tools extends Api_Model {
           }
           else {
             $split = explode('.',trim($field));
-            if ( !$this->db->field_exists(trim($split[1]),trim($split[0]))) unset($fields[$key]);
+            // Security: explicit table must be one of the allowed tables
+            if ( !in_array(trim($split[0]),$tables) or !$this->db->field_exists(trim($split[1]),trim($split[0]))) unset($fields[$key]);
           }
+        }
+      }
+
+      // Security: only tables the user has rights for (show for testing, edit for replacing)
+      if (!$this->flexy_auth->is_super_admin()) {
+        foreach ($fields as $key => $field) {
+          if (!$this->_is_allowed_table(trim(get_prefix($field,'.')), $test ? RIGHTS_SHOW : RIGHTS_EDIT)) unset($fields[$key]);
         }
       }
 
@@ -243,10 +289,13 @@ class Tools extends Api_Model {
         $field = trim(remove_prefix($field,'.'));
           
         $data = $this->data->table($table)->select($field)->get_result();
+        $primary_key = $this->data->table($table)->get_setting('primary_key');
 
         foreach( $data as $id => $row) {
-          unset($row[$this->data->settings['primary_key']]);
+          unset($row[$primary_key]);
           foreach ($row as $key => $value) {
+            if (!is_string($value) and !is_numeric($value)) continue; // NULL etc. can't be searched/replaced
+            $value = (string) $value;
             $count=0;
             $matches=FALSE;
 
@@ -254,6 +303,7 @@ class Tools extends Api_Model {
             $newValue = preg_replace( "/$search/", $replace, $value, -1, $count);
             if ($count>0) preg_match_all("/$search/", $value,$matches);
             set_error_handler($oldErrorHandler);
+            if ($newValue===NULL) break 3; // Invalid regex: stop searching (error is set by myErrorHandler)
 
             if ($newValue!==$value) {
               $abstract = $this->data->table($table)->where($id)->select_abstract()->get_row();
@@ -294,7 +344,8 @@ class Tools extends Api_Model {
   private function myErrorHandler($errno, $errstr, $errfile, $errline)  {
     if ($errno==E_WARNING and has_string('preg',$errstr)) {
       if (!$this->regex_error) {
-        $this->content .= p('error').lang('bad_regex').' : '.$errstr._p();
+        $this->lang->load('help');
+        $this->_set_error( lang('bad_regex').' : '.$errstr );
         $this->regex_error=TRUE;
       }
       return true;

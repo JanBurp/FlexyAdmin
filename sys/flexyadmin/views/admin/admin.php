@@ -34,7 +34,7 @@
           <span class="fa fa-bars fa-lg"></span>
         </span>
 
-        <flexy-blocks v-once href="<?=site_url($base_url)?>" text="<?=$admin_title?>" class="title"></flexy-blocks>
+        <flexy-blocks v-once href="<?=site_url($base_url)?>" text="<?=html_escape((string) $admin_title)?>" class="title"></flexy-blocks>
       </div>
 
       <div class="col-auto navbar-nav">
@@ -69,11 +69,11 @@
 <script type="text/javascript" charset="utf-8">
 var _flexy = {
   'index_page'    : '<?=$index_page?>',
-  'base_url'      : '<?=preg_replace("/(.*\/_admin).*/u", "$1", $_SERVER["REQUEST_URI"]);?>',
+  'base_url'      : <?=json_encode(preg_replace("/(.*\/_admin).*/u", "$1", $_SERVER["REQUEST_URI"]), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP)?>,
   'auth_token'    : '<?=$user['auth_token']?>',
-  'media_view'    : '<?=$user['str_filemanager_view']?>',
+  'media_view'    : <?=json_encode((string) $user['str_filemanager_view'], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP)?>,
   'max_uploadsize': <?=$this->config->item('MAX_UPLOADSIZE')?>,
-  'language'      : '<?=$language?>',
+  'language'      : <?=json_encode((string) $language, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP)?>,
   'language_keys' : JSON.parse('<?=addslashes(array2json($lang_keys))?>'),
   'tinymceOptions': '<?=array2json($tinymceOptions)?>',
 };

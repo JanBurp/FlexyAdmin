@@ -2429,6 +2429,7 @@ class Data_Core extends CI_Model
 
             // result_key
             $result_key = el($key, $row, $id);
+            if ($result_key === null) $result_key = ''; // PHP 8.5: null as array offset is deprecated (same behaviour as before)
 
             // Voeg relatie data aan row
             if ($this->tm_with) {

@@ -149,7 +149,25 @@ class Plugin_handler extends CI_Model {
 		return '';
 	}
 
+  /**
+   * Security: may the current user call the admin/ajax api of this plugin?
+   *
+   * Set in the plugin config: $config['admin_rights'] = 'super_admin' | 'cms'
+   * - 'super_admin' : only super admins
+   * - 'cms'         : every user who may use the CMS (plugin must check finer rights itself)
+   * Default: 'super_admin' for FlexyAdmin's own plugins, 'cms' for site plugins (backwards compatible).
+   */
+  public function allowed_to_call($plugin) {
+    if (!isset($this->plugins[$plugin])) return FALSE;
+    $this->load->library('flexy_auth');
+    $is_site_plugin = file_exists(SITEPATH.'libraries/plugins/'.ucfirst($plugin).'.php');
+    $rights = el(array($plugin,'config','admin_rights'), $this->plugins, $is_site_plugin ? 'cms' : 'super_admin');
+    if ($rights==='cms') return $this->flexy_auth->allowed_to_use_cms();
+    return $this->flexy_auth->is_super_admin();
+  }
+
 	public function call_plugin_admin_api($plugin,$args,$help='') {
+		if (!$this->allowed_to_call($plugin)) return '';
 		if (isset($this->plugins[$plugin]['config']['admin_api_method'])) {
 			return $this->call_plugin($plugin,$this->plugins[$plugin]['config']['admin_api_method'],$args,$help);
 		}
@@ -157,6 +175,7 @@ class Plugin_handler extends CI_Model {
 	}
   
 	public function call_plugin_ajax_api($plugin,$args) {
+		if (!$this->allowed_to_call($plugin)) return false;
 		if (isset($this->plugins[$plugin]['config']['ajax_api_method'])) {
 			return $this->call_plugin($plugin,$this->plugins[$plugin]['config']['ajax_api_method'],$args);
 		}

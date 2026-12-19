@@ -17,10 +17,10 @@
   <tbody>
   <?php foreach ($emails as $key=>$email): ?>
     <tr>
-      <td><a href="_admin/plugin/mailbox/show/<?=$key?>"><span class="fa fa-eye"></span></a></td>
-      <td><?=$email['date']?></td>
-      <td><b><?=$email['reply-to']?></b></td>
-      <td><?=$email['subject']?></td>
+      <td><a href="_admin/plugin/mailbox/show/<?=html_escape($key)?>"><span class="fa fa-eye"></span></a></td>
+      <td><?=html_escape($email['date'])?></td>
+      <td><b><?=html_escape($email['reply-to'])?></b></td>
+      <td><?=html_escape($email['subject'])?></td>
     </tr>
   <?php endforeach ?>
   </tbody>
