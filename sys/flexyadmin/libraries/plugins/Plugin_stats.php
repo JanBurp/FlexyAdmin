@@ -195,22 +195,30 @@ class Plugin_stats extends Plugin {
 
       case 'top_10_referers':
       case 'top_10_pages':
-        if ($type=='top_10_referers') {
-          foreach ($data as $key => $value) {
-            $data[$key]['referer']=anchor($value['referer'],str_replace('http://','',$value['referer']),array('target'=>'_blank'));
-          }
-        }
-        else {
-          foreach ($data as $key => $value) {
-                if (!is_string($value['page'])) $value['page']='';
-                $data[$key]['page']=anchor($value['page'],$value['page'],array('target'=>'_blank'));
-          }
-        }
       case 'top_10_google':
       case 'top_10_browsers':
       case 'top_10_platform':
-        foreach ($data as $key => $value) {
-          if (isset($value['search']) and !is_string($value['search'])) $data[$key]['search']='';
+        // All these values come from visitor requests (uri, referer, user agent) and must be escaped (XSS)
+        foreach ($data as $key => $row) {
+          foreach ($row as $field => $value) {
+            if (in_array($field,array('page','referer','search')) and !is_string($value)) $value='';
+            if (is_string($value)) $data[$key][$field]=html_escape($value);
+          }
+          if ($type=='top_10_referers') {
+            $referer = is_string($row['referer']) ? $row['referer'] : '';
+            $text    = html_escape(str_replace('http://','',$referer));
+            // Only link to http(s) urls, never javascript: data: etc.
+            if (preg_match('#^https?://#i',$referer)) {
+              $data[$key]['referer']='<a href="'.html_escape($referer).'" target="_blank" rel="noopener noreferrer">'.$text.'</a>';
+            }
+            else {
+              $data[$key]['referer']=$text;
+            }
+          }
+          if ($type=='top_10_pages') {
+            $page = is_string($row['page']) ? $row['page'] : '';
+            $data[$key]['page']='<a href="'.html_escape(site_url($page)).'" target="_blank" rel="noopener noreferrer">'.html_escape($page).'</a>';
+          }
         }
         $this->_add_table($data,$type,$this->MonthTxt);
         break;
