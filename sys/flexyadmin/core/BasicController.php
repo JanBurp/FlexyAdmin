@@ -31,7 +31,8 @@ class BasicController extends MY_Controller {
 		$this->load->helper("language");
     $this->language = $this->flexy_auth->get_user(NULL,'str_language');
     if (empty($this->language) or !in_array($this->language,$this->config->item('ADMIN_LANGUAGES'))) {
-		  $this->language = array_shift($this->config->item('ADMIN_LANGUAGES'));
+		  $langs = $this->config->item('ADMIN_LANGUAGES');
+		  $this->language = reset($langs);
     }
 		$lang = $this->language."_".strtoupper($this->language);
 		setlocale(LC_ALL, $lang);

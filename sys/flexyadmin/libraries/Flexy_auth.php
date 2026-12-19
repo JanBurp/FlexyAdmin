@@ -204,7 +204,7 @@ class Flexy_auth extends Ion_auth
     private function _set_current_user()
     {
         $user = $this->user()->row_array();
-        $this->current_user = $this->_create_nice_user($user);
+        $this->current_user = $this->_create_nice_user($user) ?: array();
         if (empty($this->auth_token)) {
             $currentSession = $this->session->userdata();
             $this->auth_token = $currentSession['auth_token'];

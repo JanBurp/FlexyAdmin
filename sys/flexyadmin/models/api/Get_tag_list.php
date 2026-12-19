@@ -13,7 +13,6 @@ class Get_tag_list extends Api_Model {
    */
 	public function __construct($name='') {
     parent::__construct();
-    return $this;
   }
   
   public function index() {

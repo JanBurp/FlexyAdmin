@@ -14,7 +14,6 @@ class Get_help extends Api_Model {
 	public function __construct($name='') {
 		parent::__construct();
     $this->load->helper('markdown');
-    return $this;
 	}
   
   public function index() {

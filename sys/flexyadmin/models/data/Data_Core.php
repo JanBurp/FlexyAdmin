@@ -4518,7 +4518,7 @@ class Data_Core extends CI_Model
             $what   = $key;
             $fields = $value;
             // Als de velden niet expliciet zijn meegegeven dan is $value $what
-            if (is_integer($key)) {
+            if (is_int($key)) {
                 $what   = $value;
                 $fields = array();
             }

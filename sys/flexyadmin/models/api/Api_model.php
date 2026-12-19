@@ -101,14 +101,16 @@ class Api_Model extends CI_Model {
       $this->cors = '*';
       // Rights for given table?
       if (isset($this->args['table']) and !$this->_has_rights($this->args['table'])) {
-        return $this->_result_norights();
+        $this->_result_norights();
+        return;
       }
     }
 
     // Always remove session when no authentication, and return 401
     if ( !$loggedIn and !defined('PHPUNIT_TEST')) {
       $this->flexy_auth->logout();
-      return $this->_result_status401();
+      $this->_result_status401();
+      return;
     }
 
     $this->load->model('plugin_handler');

@@ -159,7 +159,7 @@ class Cronjob extends CI_Model {
     $next=false;
     
     // Per minuut, laatste is afronden op laatste minuut
-    if (is_integer($every) or (is_numeric($every))) {
+    if (is_int($every) or (is_numeric($every))) {
       $start = floor($last/60) * 60;
       $next  = (int) $start + (int) $every * TIME_MINUTE;
       // trace_(['every'=>$every,'last'=>unix_to_normal($last),'start'=>unix_to_normal($start),'next'=>unix_to_normal($next)]);

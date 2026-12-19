@@ -187,7 +187,7 @@ function array2json($arr)
     $max_length = count($arr) - 1;
     $is_list = TRUE;
     for ($i = 0; $i < count($keys); $i++) {
-        if (!is_integer($keys[0])) {
+        if (!is_int($keys[0])) {
             $is_list = FALSE; //It is an associative array.
             break;
         }
@@ -383,7 +383,6 @@ function xml2array($contents, $get_attributes = true, $priority = 'tag')
     xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, 0);
     xml_parser_set_option($parser, XML_OPTION_SKIP_WHITE, 1);
     xml_parse_into_struct($parser, trim($contents), $xml_values);
-    xml_parser_free($parser);
 
     if (!$xml_values) return; //Hmm...
 

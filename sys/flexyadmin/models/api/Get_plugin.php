@@ -14,7 +14,6 @@ class get_plugin extends Api_Model {
     $this->load->model('plugin_handler');
     $this->load->library('documentation');
     $this->plugin_handler->init_plugins();
-    return $this;
 	}
   
   public function index() {

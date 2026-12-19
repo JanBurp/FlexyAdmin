@@ -13,7 +13,6 @@ class get_admin_nav extends Api_Model {
    */
 	public function __construct($name='') {
 		parent::__construct();
-    return $this;
 	}
   
   public function index() {
