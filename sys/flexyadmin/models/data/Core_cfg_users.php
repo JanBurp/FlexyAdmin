@@ -14,7 +14,12 @@ Class Core_cfg_users extends Data_Core {
   private $show_groups=FALSE;
   private $only_these_users = array();
   private $user_action = 'password'; // 'visitor'
-  
+
+  /**
+   * Fields a user may change in his/her own row, if the user has no normal edit rights for cfg_users
+   */
+  private $own_user_fields = array('str_username','email_email','gpw_password','str_language','str_filemanager_view','str_last_version');
+
 
   public function __construct() {
     parent::__construct();
@@ -85,6 +90,23 @@ Class Core_cfg_users extends Data_Core {
 	protected function _update_insert( $type, $set = NULL, $where = NULL, $limit = NULL ) {
     // Geef de set alvast door en test deze ook alvast
     if (isset($set)) $this->set($set);
+
+    // Security: restrict which fields a logged in user may change
+    if ( $this->user_id and !empty($this->tm_set) ) {
+      if ( $this->flexy_auth->has_rights($this->settings['table']) < RIGHTS_EDIT ) {
+        // Only rights via own row: keep only safe fields (no groups, b_active etc.)
+        $allowed = array_flip( array_merge($this->own_user_fields, array($this->settings['primary_key'])) );
+        $removed = array_diff_key($this->tm_set, $allowed);
+        if ($removed) log_message('info', 'cfg_users: removed not allowed fields for own user: '.implode(',',array_keys($removed)));
+        $this->tm_set = array_intersect_key($this->tm_set, $allowed);
+      }
+      elseif ( !$this->allowed_to_edit_users ) {
+        // Not allowed to edit users: never change groups
+        $groups_name = el(array('relations','many_to_many','rel_users__groups','result_name'), $this->settings, 'cfg_user_groups');
+        unset($this->tm_set[$groups_name], $this->tm_set['rel_users__groups']);
+      }
+    }
+
     if (empty( $this->tm_set )) {
       $this->reset();
       return FALSE;

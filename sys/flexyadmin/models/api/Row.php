@@ -179,6 +179,9 @@ class Row extends Api_Model {
    */
   public function index() {
     $rights=RIGHTS_NO;
+
+    // Security: no raw SQL in where/select
+    if (!$this->_safe_query_args()) return $this->_result_wrong_args();
     
     // Media?
     $is_media = (isset($this->args['path']) and $this->args['table']==='res_assets');

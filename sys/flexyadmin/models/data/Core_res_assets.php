@@ -1109,6 +1109,10 @@ Class Core_res_assets extends Data_Core {
     // Subfolder ?
     if ( isset($filter['folder']) ) {
       $folder = $filter['folder'];
+      // Security: folder comes from request, only allow plain (sub)folder names (used in REGEXP below)
+      if (!empty($folder) and (!is_string($folder) or !preg_match('/^[A-Za-z0-9_\-]+(\/[A-Za-z0-9_\-]+)*$/', $folder))) {
+        $folder = '___invalid_folder___';
+      }
       if (empty($folder)) {
         $this->where( 'NOT `file` REGEXP("\/")', NULL, FALSE);
       }

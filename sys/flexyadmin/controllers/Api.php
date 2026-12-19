@@ -26,8 +26,10 @@ class Api extends AjaxController {
       if (file_exists(APPPATH.'/models/api/'.ucfirst($model).'.php') or file_exists(SITEPATH.'/models/api/'.ucfirst($model).'.php')) {
        // Load Model
        $this->load->model('api/'.$model);
+       // Not allowed (401 / no rights)? Return that result and don't call the method
+       $result = $this->$model->get_blocked_result();
        // Call model/method
-       $result=$this->$model->$method($args);
+       if ($result===NULL) $result=$this->$model->$method($args);
        // Als result geen array is (maar HTML bijvoorbeeld) echo het result en die.
        if (!is_array($result)) {
          echo $result;

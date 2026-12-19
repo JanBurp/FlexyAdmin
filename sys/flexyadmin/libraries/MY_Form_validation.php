@@ -592,9 +592,10 @@ class MY_Form_validation extends CI_Form_validation {
       if ($id==='id' and isset($_POST['id'])) {
         $id=$this->CI->input->post('id');
       }
+      $id = (int) $id;
       if ($id>0) {
-        $sql = 'SELECT `'.$field.'` FROM `'.$table.'` WHERE `id`='.$id;
-        $query = $this->CI->db->query($sql);
+        $sql = 'SELECT `'.$field.'` FROM `'.$table.'` WHERE `id`=?';
+        $query = $this->CI->db->query($sql, array($id));
         $possible_value = $query->row_array();
         $possible_value = $possible_value[$field];
         if ($str===$possible_value) return true;
@@ -607,8 +608,8 @@ class MY_Form_validation extends CI_Form_validation {
     
     if ( !isset($this->CI->db) ) return FALSE;
     
-    $sql = 'SELECT `'.$field.'` FROM `'.$table.'` WHERE `'.$field.'`="'.$str.'" LIMIT 1';
-    $query = $this->CI->db->query($sql);
+    $sql = 'SELECT `'.$field.'` FROM `'.$table.'` WHERE `'.$field.'`=? LIMIT 1';
+    $query = $this->CI->db->query($sql, array((string) $str));
     return ($query->num_rows()===0);
     //
     // return isset($this->CI->db)
@@ -751,9 +752,10 @@ class MY_Form_validation extends CI_Form_validation {
    public function valid_password($password) {
      // Als id bekend in postwaarde, kijk dan of het passwoord leeg mag zijn.
      $id=$this->CI->input->post('id');
-     if (isset($id) and !empty($id) and $id>0) {
-       $sql = 'SELECT `id`,`gpw_password`,`b_active` FROM `cfg_users` WHERE `id`='.$id;
-       $query = $this->CI->db->query($sql);
+     if (isset($id) and !empty($id) and !is_array($id) and (int)$id>0) {
+       $id = (int) $id;
+       $sql = 'SELECT `id`,`gpw_password`,`b_active` FROM `cfg_users` WHERE `id`=?';
+       $query = $this->CI->db->query($sql, array($id));
        $user = $query->row_array();
        // $user=$this->CI->db->select('id,gpw_password,b_active')->where('id',$id)->get_row('cfg_users');
        if ($user['b_active']===true && !empty($user['gpw_password'])) return TRUE;

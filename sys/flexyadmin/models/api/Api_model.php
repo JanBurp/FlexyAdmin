@@ -53,6 +53,12 @@ class Api_Model extends CI_Model {
   private $message      = '';
   private $message_type = '';
 
+  /**
+   * Result set by the constructor when the request is not allowed (401 / no rights).
+   * If set, the API controller returns this and does NOT call the requested method.
+   */
+  private $blocked_result = NULL;
+
 
   /**
    */
@@ -99,10 +105,17 @@ class Api_Model extends CI_Model {
       $loggedIn = $this->flexy_auth->login_with_authorization_header();
       // Set CORS
       $this->cors = '*';
-      // Rights for given table?
-      if (isset($this->args['table']) and !$this->_has_rights($this->args['table'])) {
-        $this->_result_norights();
-        return;
+      // Rights for given table? (with row id, so users can still access their own cfg_users row)
+      if (isset($this->args['table'])) {
+        $id = el('where',$this->args,'');
+        if ( !(is_string($id) or is_int($id)) or !($id==='current' or ctype_digit((string)$id)) ) $id = '';
+        // Media (res_assets with a path): rights are set per media folder
+        $item = $this->args['table'];
+        if ( $item==='res_assets' and isset($this->args['path']) and is_string($this->args['path']) ) $item = 'media_'.$this->args['path'];
+        if ( !$this->_has_rights($item,$id) ) {
+          $this->blocked_result = $this->_result_norights();
+          return;
+        }
       }
     }
 
@@ -110,6 +123,8 @@ class Api_Model extends CI_Model {
     if ( !$loggedIn and !defined('PHPUNIT_TEST')) {
       $this->flexy_auth->logout();
       $this->_result_status401();
+      // Login requests (and models that check login themselves) handle this in their methods
+      if ( !$loginRequest ) $this->blocked_result = $this->result;
       return;
     }
 
@@ -136,6 +151,15 @@ class Api_Model extends CI_Model {
    */
   public function get_cors() {
     return $this->cors;
+  }
+
+  /**
+   * Returns the result set by the constructor if the request was not allowed, else NULL
+   *
+   * @return mixed
+   */
+  public function get_blocked_result() {
+    return $this->blocked_result;
   }
 
 
@@ -470,6 +494,97 @@ class Api_Model extends CI_Model {
     if ( !$this->flexy_auth->logged_in() ) return FALSE;
     $rights = $this->flexy_auth->has_rights( $item, $id, $whatRight );
     return $rights;
+  }
+
+
+  /**
+   * Security: only allow safe 'where' values from requests, never raw SQL.
+   *
+   * Allowed:
+   * - id (int or numeric string), -1, 'current', 'first', '_[id]' (copy)
+   * - array of ids
+   * - array of field => value (or array of values), with plain (table.)field names. Values are escaped by Query Builder.
+   *
+   * @param mixed $where
+   * @return mixed cleaned where, or NULL if not allowed
+   */
+  protected function _safe_where($where) {
+    if (is_int($where)) return $where;
+    if (is_string($where)) {
+      if ($where==='' or $where==='current' or $where==='first') return $where;
+      if (preg_match('/^-?\d+$/', $where)) return (int) $where;
+      if (preg_match('/^_\d+$/', $where)) return $where;
+      return NULL;
+    }
+    if (is_array($where)) {
+      $clean = array();
+      foreach ($where as $key => $value) {
+        if (is_int($key)) {
+          if (is_int($value) or (is_string($value) and preg_match('/^-?\d+$/', $value))) {
+            $clean[$key] = (int) $value;
+            continue;
+          }
+          return NULL;
+        }
+        if (!preg_match('/^([A-Za-z0-9_]+\.)?[A-Za-z0-9_]+$/', $key)) return NULL;
+        if (is_array($value)) {
+          foreach ($value as $v) {
+            if (!is_scalar($v)) return NULL;
+          }
+        }
+        elseif (!is_scalar($value) and !is_null($value)) {
+          return NULL;
+        }
+        $clean[$key] = $value;
+      }
+      return $clean;
+    }
+    return NULL;
+  }
+
+  /**
+   * Security: only allow a list of plain (table.)field names (for select and order), never raw SQL.
+   *
+   * @param mixed $list comma separated string or array
+   * @param bool $is_order [FALSE] if TRUE allow '_field' and 'field ASC|DESC'
+   * @return mixed cleaned comma separated list, or NULL if not allowed
+   */
+  protected function _safe_field_list($list, $is_order=FALSE) {
+    if (is_array($list)) $list = implode(',', $list);
+    if (!is_string($list)) return NULL;
+    if (trim($list)==='') return '';
+    if ($is_order) {
+      $regex = '/^_?([A-Za-z0-9_]+\.)?[A-Za-z0-9_]+( (ASC|DESC))?$/i';
+    }
+    else {
+      $regex = '/^(\*|([A-Za-z0-9_]+\.)?([A-Za-z0-9_]+|\*))$/';
+    }
+    $items = array_map('trim', explode(',', $list));
+    foreach ($items as $item) {
+      if (!preg_match($regex, $item)) return NULL;
+    }
+    return implode(',', $items);
+  }
+
+  /**
+   * Cleans 'where', 'select' and 'order' in $this->args (if set).
+   *
+   * @return bool FALSE if one of them is not allowed
+   */
+  protected function _safe_query_args() {
+    if (isset($this->args['where'])) {
+      $where = $this->_safe_where($this->args['where']);
+      if ($where===NULL) return FALSE;
+      $this->args['where'] = $where;
+    }
+    foreach (array('select'=>FALSE, 'order'=>TRUE) as $arg => $is_order) {
+      if (isset($this->args[$arg])) {
+        $list = $this->_safe_field_list($this->args[$arg], $is_order);
+        if ($list===NULL) return FALSE;
+        $this->args[$arg] = $list;
+      }
+    }
+    return TRUE;
   }
 
 

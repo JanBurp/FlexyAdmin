@@ -188,8 +188,11 @@ class Media extends Api_Model {
       return $this->_result_ok();
     }
 
+    $rights = $this->_has_rights('media_'.$this->args['path']);
+
     // BULKUPLOAD
     if ( isset($this->args['action']) and $this->args['action']==='bulkupload' and $this->assets->has_bulkupload()>=1 ) {
+      if ( $rights < RIGHTS_ADD ) return $this->_result_norights();
       $this->result['data'] = $this->_bulkupload();
       return $this->_result_ok();
     }
@@ -204,9 +207,19 @@ class Media extends Api_Model {
     // POST
     if ($this->args['type']=='POST') {
 
+      // Security: 'where' must be an existing file in this folder (no path traversal, no directories)
+      if (isset($this->args['where'])) {
+        $file = $this->_safe_file( $this->args['path'], $this->args['where'] );
+        if ($file===FALSE) return $this->_result_wrong_args();
+        $this->args['where'] = $file;
+        // User restricted folder: only own files (or super admin)
+        if ( !$this->_is_own_file( $this->args['path'], $file ) ) return $this->_result_norights();
+      }
+
       // UPDATE
       if (isset($this->args['data']) and isset($this->args['where'])) {
-        if (!$this->_has_rights('media_'.$this->args['path'])>=RIGHTS_EDIT) return $this->_result_norights();
+        if ( $rights < RIGHTS_EDIT ) return $this->_result_norights();
+        if ( !is_array($this->args['data']) ) return $this->_result_wrong_args();
         if (isset($this->args['action']) and $this->args['action']=='crop') {
           $this->result['data']=$this->_crop_image();
         }
@@ -217,13 +230,13 @@ class Media extends Api_Model {
       }
       // UPLOAD
       if (!isset($this->args['data']) and !isset($this->args['where'])) {
-        if (!$this->_has_rights('media_'.$this->args['path'])>=RIGHTS_ADD) return $this->_result_norights();
+        if ( $rights < RIGHTS_ADD ) return $this->_result_norights();
         $this->result['data']=$this->_upload_file();
         return $this->_result_ok();
       }
       // DELETE
       if (!isset($this->args['data']) and isset($this->args['where'])) {
-        if (!$this->_has_rights('media_'.$this->args['path'])>=RIGHTS_DELETE) return $this->_result_norights();
+        if ( $rights < RIGHTS_DELETE ) return $this->_result_norights();
         $this->result['data']=$this->_delete_file();
         return $this->_result_ok();
       }
@@ -257,9 +270,39 @@ class Media extends Api_Model {
    * @return bool
    * @author Jan den Besten
    */
+  /**
+   * Security: returns $file if it is an existing file inside the assets folder $path, else FALSE
+   * Subfolders are allowed (sub/file.jpg), but no '.', '..', backslashes, NUL or directories.
+   */
+  private function _safe_file($path, $file) {
+    if (!is_string($file) or $file==='') return FALSE;
+    foreach (explode('/',$file) as $segment) {
+      if ($segment==='' or $segment==='.' or $segment==='..' or strpbrk($segment, "\\\0")!==FALSE) return FALSE;
+    }
+    $folder    = realpath( $this->config->item('ASSETSFOLDER').$path );
+    $real_file = realpath( $this->config->item('ASSETSFOLDER').$path.'/'.$file );
+    if ($folder===FALSE or $real_file===FALSE or !is_file($real_file)) return FALSE;
+    if (strpos($real_file, rtrim($folder,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)!==0) return FALSE;
+    return $file;
+  }
+
+  /**
+   * Security: in a user restricted folder a user may only change his/her own files (super admin may change all)
+   */
+  private function _is_own_file($path, $file) {
+    if ( !$this->assets->is_user_restricted($path) ) return TRUE;
+    if ( $this->_is_super_admin() ) return TRUE;
+    $info = $this->assets->get_file_info($path,$file);
+    if ( !isset($info['user']) or empty($info['user']) ) return TRUE;
+    return ( $this->flexy_auth->get_user(null,'id') == $info['user'] );
+  }
+
   private function _update_file() {
     $args   = $this->args;
-    $result = $this->assets->update_file( $args['path'], $args['where'], $args['data'] );
+    // Security: never change system/ownership fields of a file via the API
+    $data = array_diff_key( $args['data'], array_flip(array('id','file','path','user','b_exists','type')) );
+    if (empty($data)) return FALSE;
+    $result = $this->assets->update_file( $args['path'], $args['where'], $data );
     if (!$result) {
       $this->_set_error('MAYBE FILE NOT FOUND');
     }
@@ -274,7 +317,12 @@ class Media extends Api_Model {
    */
   private function _crop_image() {
     $args   = $this->args;
-    $result = $this->assets->crop_image( $args['path'], $args['where'], $args['data'] );
+    $crop   = array();
+    foreach (array('top','left','width','height') as $key) {
+      if (!isset($args['data'][$key]) or !is_numeric($args['data'][$key])) return FALSE;
+      $crop[$key] = (int) $args['data'][$key];
+    }
+    $result = $this->assets->crop_image( $args['path'], $args['where'], $crop );
     if (!$result) {
       $this->_set_error('MAYBE FILE NOT FOUND');
     }
