@@ -60,17 +60,15 @@ function elm($name, $arr, $default = NULL)
 function set_el($arr, $name, $value)
 {
     if (!is_array($name)) $name = array($name);
-    do {
-        $key = array_shift($name);
-        // Zorg ervoor dat de entry iig bestaat
-        if (!isset($arr[$key])) $arr[$key] = NULL;
-        // Laatste in de rij?
-        if (count($name) === 0)
-            $arr[$key] = $value;
-        // Nog niet de laatste
-        else
-            $arr[$key] = set_el($arr[$key], $name, $value);
-    } while ($key);
+    $key = array_shift($name);
+    // Zorg ervoor dat de entry iig bestaat
+    if (!isset($arr[$key])) $arr[$key] = NULL;
+    // Laatste in de rij?
+    if (count($name) === 0)
+        $arr[$key] = $value;
+    // Nog niet de laatste, recursief verder
+    else
+        $arr[$key] = set_el($arr[$key], $name, $value);
     return $arr;
 }
 
