@@ -78,6 +78,7 @@ class Plugin_log extends Plugin {
    * @author Jan den Besten
    */
   private function _clean_up_sessions() {
+    if ( ! $this->CI->db->table_exists( 'cfg_sessions' )) return 0;
     $this->CI->db->where( 'timestamp <', time()-(3*TIME_MONTH) );
     $this->CI->db->delete( 'cfg_sessions' );
     return $this->CI->db->affected_rows();

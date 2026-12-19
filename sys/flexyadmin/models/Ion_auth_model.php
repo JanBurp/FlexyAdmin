@@ -1154,6 +1154,7 @@ class Ion_auth_model extends CI_Model
 	 * @author Jan den Besten
 	 */
 	public function clean_up() {
+		if ( ! $this->db->table_exists( $this->tables['login_attempts'] )) return 0;
 		$this->db->where( 'time <', time()-(3*TIME_MONTH) );
 		$this->db->delete( $this->tables['login_attempts'] );
 		$deleted = $this->db->affected_rows();
