@@ -14,6 +14,12 @@ class MY_Controller extends CI_Controller {
 	public function __construct($isAdmin=false) {
 		parent::__construct();
 
+    // Security: the admin may not be framed by other sites (clickjacking), and no mime sniffing
+    if ( ($isAdmin or $this->uri->segment(1)==='_admin') and !is_cli() ) {
+      header('X-Frame-Options: SAMEORIGIN');
+      header('X-Content-Type-Options: nosniff');
+    }
+
     /**
      * Install ??
      */

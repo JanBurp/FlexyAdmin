@@ -24,11 +24,37 @@ class File extends CI_Controller {
     $this->load->model( 'assets' );
 	}
 
+  /**
+   * Decode URI segments (for filenames with spaces etc.)
+   * Returns FALSE if a decoded segment could be used for path traversal (., .., slashes, NUL)
+   */
   private function decode_args($args) {
     foreach ($args as $key => $arg) {
-      $args[$key] = rawurldecode($arg);
+      $arg = rawurldecode($arg);
+      if ($arg === '' or $arg === '.' or $arg === '..' or strpbrk($arg, "/\\\0") !== FALSE) return FALSE;
+      $args[$key] = $arg;
     }
     return $args;
+  }
+
+  /**
+   * Checks if (real) $fullpath is inside the (real) assets folder $path
+   */
+  private function is_inside_folder($fullpath, $path) {
+    $real_folder = realpath($this->config->item('ASSETSFOLDER').$path);
+    $real_file   = realpath($fullpath);
+    if ($real_folder === FALSE or $real_file === FALSE) return FALSE;
+    return strpos($real_file, rtrim($real_folder, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR) === 0;
+  }
+
+  /**
+   * Checks if current user (session or authorization header) may get this file
+   */
+  private function can_serve($path, $file) {
+    if ( in_array($path,$this->serve_rights) ) return true;
+    if ( $this->assets->has_serve_rights($path,$file) ) return true;
+    $this->flexy_auth->login_with_authorization_header();
+    return $this->assets->has_serve_rights($path,$file);
   }
 
   /**
@@ -42,22 +68,17 @@ class File extends CI_Controller {
   public function serve() {
     if ( func_num_args() >=2 ) {
       $args = $this->decode_args(func_get_args());
+      if ($args === FALSE) {
+        header('HTTP/1.1 400 Bad Request');
+        return false;
+      }
       $fullpath = $this->config->item('ASSETSFOLDER').join('/',$args);
       $path = array_shift($args);
       $file = join('/',$args);
       $fullfile = join('/',$args);
 
-			if ( file_exists($fullpath) ) {
-        $serve = false;
-        if ( in_array($path,$this->serve_rights) ) $serve = true;
-        if (!$serve) {
-          if ($this->assets->has_serve_rights($path,$file)) $serve = true;
-          if (!$serve) {
-            $this->flexy_auth->login_with_authorization_header();
-            if ($this->assets->has_serve_rights($path,$file)) $serve = true;
-          }
-        }
-        if ( $serve ) {
+			if ( is_file($fullpath) and $this->is_inside_folder($fullpath,$path) ) {
+        if ( $this->can_serve($path,$file) ) {
           $type = get_suffix($file,'.');
           $mime = get_mime_by_extension($file);
           
@@ -123,6 +144,10 @@ class File extends CI_Controller {
   public function thumb() {
 		if ( func_num_args() >=2 ) {
       $args = $this->decode_args(func_get_args());
+      if ($args === FALSE) {
+        header('HTTP/1.1 400 Bad Request');
+        return false;
+      }
       $fullpath = $this->config->item('THUMBCACHE').join('___',$args);
       $path = array_shift($args);
       $file = join('/',$args);
@@ -197,8 +222,14 @@ class File extends CI_Controller {
    */
 	public function download($path='',$file='')	{
 		if (!empty($path) and !empty($file)) {
-			$fullpath=SITEPATH.'assets/'.$path.'/'.$file;
-			if (file_exists($fullpath)) {
+      $args = $this->decode_args(array($path,$file));
+      if ($args === FALSE) {
+        header('HTTP/1.1 400 Bad Request');
+        return false;
+      }
+      list($path,$file) = $args;
+			$fullpath=$this->config->item('ASSETSFOLDER').$path.'/'.$file;
+			if ( is_file($fullpath) and $this->is_inside_folder($fullpath,$path) and $this->can_serve($path,$file) ) {
         $type = strtolower(get_suffix($file,'.'));
         if ( in_array($type,$this->config->item('FILE_types_img')) or in_array($type,$this->config->item('FILE_types_pdf')) ) {
           $this->output->set_content_type($type);
@@ -210,8 +241,11 @@ class File extends CI_Controller {
           $this->load->helper('download');
           force_download($name, $data);
         }
+        return;
 			}
 		}
+    header('HTTP/1.1 401 Unauthorized');
+    return false;
 	}
   
 }

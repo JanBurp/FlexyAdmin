@@ -29,6 +29,10 @@ export default {
       default : {},
     },
     'focus':Boolean,
+    'thumbLink':{
+      type:Boolean,
+      default:true,
+    },
   },
 
   created : function() {
@@ -320,7 +324,7 @@ export default {
 
     <template v-if="isType('media',type)">
       <template v-if="item !==''">
-        <flexy-thumb @click.native="select()" v-for="img in thumbs(item)" :key="img.src" :src="img.src" :alt="img.alt" :scale="scaleOptions" :sizes="imgSize" :isFolder="isFolder" />
+        <flexy-thumb @click.native="select()" v-for="img in thumbs(item)" :key="img.src" :src="img.src" :alt="img.alt" :scale="scaleOptions" :sizes="imgSize" :isFolder="isFolder" :link="thumbLink" />
       </template>
     </template>
 

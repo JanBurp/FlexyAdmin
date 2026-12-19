@@ -285,7 +285,7 @@ class Grid extends CI_Model {
 	public function render($type="", $table="", $class="") {
 		if (!empty($type)) $this->set_type($type);
     
-    $current_ids=explode('_',$this->currentId);
+    $current_ids=explode('_',(string) $this->currentId);
 
 		$renderData=array();
     $renderData['title']=current($this->captions)['cell'];

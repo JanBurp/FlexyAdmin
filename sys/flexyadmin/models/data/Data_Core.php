@@ -2429,6 +2429,7 @@ class Data_Core extends CI_Model
 
             // result_key
             $result_key = el($key, $row, $id);
+            if ($result_key === null) $result_key = ''; // PHP 8.5: null as array offset is deprecated (same behaviour as before)
 
             // Voeg relatie data aan row
             if ($this->tm_with) {
@@ -3910,6 +3911,9 @@ class Data_Core extends CI_Model
             $key = '`' . $key . '`';
         }
 
+        // Security: value can come from user input (search/filter)
+        $value = $this->db->escape_str((string) $value);
+
         $sql = ' `' . $this_table . '`.`' . $id . '` IN (
     	SELECT `' . $rel_table . '`.`' . $this_foreign_key . '`
     	FROM `' . $rel_table . '`
@@ -4272,6 +4276,9 @@ class Data_Core extends CI_Model
 
             foreach ($sub_fields as $field) {
 
+                // Security: field can come from user input (filter), only allow (table.)field names
+                if (!is_string($field) or !preg_match('/^(`?[A-Za-z0-9_]+`?\.)?`?[A-Za-z0-9_]+`?$/', $field)) continue;
+
                 // Encrypted field??
                 $real_field = get_suffix(str_replace('`', '', $field), '.');
                 if ($this->get_setting(array('field_info', $real_field, 'encrypted'), false)) {
@@ -4297,14 +4304,14 @@ class Data_Core extends CI_Model
                     switch ($equals) {
                         case 'exact':
                             if (strpos($field, 'AES') !== false) $field .= ' = ';
-                            $this->or_where($field, '"' . $term . '"', FALSE);
+                            $this->or_where($field, $this->db->escape((string) $term), FALSE);
                             break;
                         case 'word':
-                            $this->or_where($field . " REGEXP '\\\b" . $term . "\\\b'", NULL, FALSE);
+                            $this->or_where($field . ' REGEXP ' . $this->db->escape('\\b' . $term . '\\b'), NULL, FALSE);
                             break;
                         case 'like':
                         default:
-                            $this->or_like($field, $term, 'both', FALSE);
+                            $this->or_like($field, $this->db->escape_str((string) $term), 'both', FALSE);
                             break;
                     }
                 }
@@ -4518,7 +4525,7 @@ class Data_Core extends CI_Model
             $what   = $key;
             $fields = $value;
             // Als de velden niet expliciet zijn meegegeven dan is $value $what
-            if (is_integer($key)) {
+            if (is_int($key)) {
                 $what   = $value;
                 $fields = array();
             }
@@ -5665,6 +5672,7 @@ class Data_Core extends CI_Model
          * Als geen te verwijderen ids, dan zijn we al klaar
          */
         if (empty($ids)) {
+            $this->reset(); // Don't let the where conditions leak into the next query
             $this->query_info = array(
                 'affected_rows' => 0,
                 'affected_ids'  => $ids,

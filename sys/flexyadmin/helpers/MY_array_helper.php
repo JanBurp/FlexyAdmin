@@ -60,17 +60,15 @@ function elm($name, $arr, $default = NULL)
 function set_el($arr, $name, $value)
 {
     if (!is_array($name)) $name = array($name);
-    do {
-        $key = array_shift($name);
-        // Zorg ervoor dat de entry iig bestaat
-        if (!isset($arr[$key])) $arr[$key] = NULL;
-        // Laatste in de rij?
-        if (count($name) === 0)
-            $arr[$key] = $value;
-        // Nog niet de laatste
-        else
-            $arr[$key] = set_el($arr[$key], $name, $value);
-    } while ($key);
+    $key = array_shift($name);
+    // Zorg ervoor dat de entry iig bestaat
+    if (!isset($arr[$key])) $arr[$key] = NULL;
+    // Laatste in de rij?
+    if (count($name) === 0)
+        $arr[$key] = $value;
+    // Nog niet de laatste, recursief verder
+    else
+        $arr[$key] = set_el($arr[$key], $name, $value);
     return $arr;
 }
 
@@ -189,7 +187,7 @@ function array2json($arr)
     $max_length = count($arr) - 1;
     $is_list = TRUE;
     for ($i = 0; $i < count($keys); $i++) {
-        if (!is_integer($keys[0])) {
+        if (!is_int($keys[0])) {
             $is_list = FALSE; //It is an associative array.
             break;
         }
@@ -219,7 +217,7 @@ function array2json($arr)
                 $str .= $value;
             }
             // Other booleans
-            elseif ($value === false || $value===null) {
+            elseif ($value === false || $value === null) {
                 $str .= 'false';
             } elseif ($value === true) {
                 $str .= 'true';
@@ -385,7 +383,6 @@ function xml2array($contents, $get_attributes = true, $priority = 'tag')
     xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, 0);
     xml_parser_set_option($parser, XML_OPTION_SKIP_WHITE, 1);
     xml_parse_into_struct($parser, trim($contents), $xml_values);
-    xml_parser_free($parser);
 
     if (!$xml_values) return; //Hmm...
 
@@ -1080,11 +1077,13 @@ function find_max($a, $k = NULL)
  * @return mixed
  * @author Jan den Besten
  */
-function array_last($a)
-{
-    $l = count($a);
-    $s = array_slice($a, $l - 1, 1);
-    return current($s);
+if (!function_exists('array_last')) {
+    function array_last($a)
+    {
+        $l = count($a);
+        $s = array_slice($a, $l - 1, 1);
+        return current($s);
+    }
 }
 
 /**

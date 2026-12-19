@@ -22,6 +22,7 @@ class Link_checker extends Api_Model {
   public function index() {
     // Check rechten
     if (!$this->has_args()) return $this->_result_wrong_args(); 
+    if (!$this->_safe_query_args()) return $this->_result_wrong_args();
     if (!$this->_has_rights('tbl_links')) {
       return $this->_result_status401();
     }

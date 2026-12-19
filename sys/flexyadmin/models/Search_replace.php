@@ -115,6 +115,7 @@ class Search_replace extends CI_Model
             $changed = ($txt != $newtxt);
             if ($changed) {
                 $this->data->table($table)->update(array($field => $newtxt), $id);
+                if ($result === FALSE) $result = [];
                 $result[] = array('table' => $table, 'id' => $id, 'field' => $field);
             }
         }

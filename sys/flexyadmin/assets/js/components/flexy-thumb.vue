@@ -23,6 +23,10 @@ export default {
         type:Boolean,
         default:false,
     },
+    'link' : {
+        type:Boolean,
+        default:true,
+    },
   },
   computed: {
 
@@ -120,13 +124,18 @@ export default {
         return url;
     },
 
+    linkAttrs : function() {
+        if (!this.link) return {};
+        return { href:this.url, target:'_blank' };
+    },
+
   },
 };
 </script>
 
 <template>
   <div class="flexy-thumb">
-    <a :href="url" target="_blank">
+    <component :is="link ? 'a' : 'span'" v-bind="linkAttrs">
         <img  v-if="type==='image'" :class="mediaClass" :src="file" :alt="alt" :title="alt">
         <span v-if="type!=='image'" class="fa" :class="typeClass" :title="file" :alt="alt"></span>
         <span v-if="type!=='image'" class="thumb-title">{{alt}}</span>
@@ -135,7 +144,7 @@ export default {
             <img :src="file">
           </div>
         </div>
-    </a>
+    </component>
   </div>
 </template>
 

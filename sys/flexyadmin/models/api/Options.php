@@ -58,6 +58,7 @@ class Options extends Api_Model {
   public function index() {
     
     if (!$this->has_args()) return $this->_result_wrong_args(); 
+    if (!$this->_safe_query_args()) return $this->_result_wrong_args();
     
     // Check rechten
     if ($this->args['table']==='res_assets' AND isset($this->args['path'])) {

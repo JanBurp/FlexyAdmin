@@ -209,12 +209,10 @@ class Ion_auth_model extends CI_Model
 			$form_validation_class = new ReflectionClass("CI_Form_validation");
 
 			$error_prefix = $form_validation_class->getProperty("_error_prefix");
-			$error_prefix->setAccessible(TRUE);
 			$this->error_start_delimiter = $error_prefix->getValue($this->form_validation);
 			$this->message_start_delimiter = $this->error_start_delimiter;
 
 			$error_suffix = $form_validation_class->getProperty("_error_suffix");
-			$error_suffix->setAccessible(TRUE);
 			$this->error_end_delimiter = $error_suffix->getValue($this->form_validation);
 			$this->message_end_delimiter = $this->error_end_delimiter;
 		}

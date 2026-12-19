@@ -13,7 +13,6 @@ class Get_image_list extends Api_Model {
    */
 	public function __construct($name='') {
 		parent::__construct(TRUE,TRUE);
-    return $this;
 	}
   
   public function index() {

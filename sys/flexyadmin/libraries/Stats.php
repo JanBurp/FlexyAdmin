@@ -110,7 +110,8 @@ class Stats
                 $db = $db[$active_group];
                 $mysqli = new mysqli($db['hostname'], $db['username'], $db['password'], $db['database']);
                 if ($mysqli->connect_errno) {
-                    echo "Failed to connect to MySQL: (" . $mysqli->connect_errno . ") " . $mysqli->connect_error;
+                    log_message('error', 'Stats: failed to connect to MySQL: (' . $mysqli->connect_errno . ') ' . $mysqli->connect_error);
+                    return;
                 }
 
                 $set = array();
@@ -132,15 +133,17 @@ class Stats
                 $set['str_referrer'] = $AGENT->referrer();
                 $set['str_platform'] = $AGENT->platform();
 
-                // Insert
-                $sql = "INSERT INTO `$this->table` (";
-                $values = 'VALUES (';
-                foreach ($set as $key => $value) {
-                    $sql .= "`$key`,";
-                    $values .= "'$value',";
+                // Insert (prepared statement: uri, referrer etc. are user controlled)
+                $columns = '`' . implode('`,`', array_keys($set)) . '`';
+                $placeholders = implode(',', array_fill(0, count($set), '?'));
+                $stmt = $mysqli->prepare("INSERT INTO `$this->table` ($columns) VALUES ($placeholders)");
+                if ($stmt) {
+                    $values = array_map('strval', array_values($set));
+                    $stmt->bind_param(str_repeat('s', count($values)), ...$values);
+                    $stmt->execute();
+                    $stmt->close();
                 }
-                $sql = substr($sql, 0, strlen($sql) - 1) . ') ' . substr($values, 0, strlen($values) - 1) . ')';
-                $mysqli->query($sql);
+                $mysqli->close();
             }
         }
     }

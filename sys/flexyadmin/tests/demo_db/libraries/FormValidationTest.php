@@ -127,7 +127,6 @@ class FormValidationTest extends CITestCase {
     // request would.
     $this->CI->form_validation->reset_validation();
     $validation_data_prop = new ReflectionProperty('CI_Form_validation', 'validation_data');
-    $validation_data_prop->setAccessible(true);
     $validation_data_prop->setValue($this->CI->form_validation, array());
 
     $_POST = array('trimmed_field' => '  spaced out  ');

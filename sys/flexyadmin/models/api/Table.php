@@ -123,6 +123,7 @@ class Table extends Api_Model {
   public function index() {
     
     if (!$this->has_args()) return $this->_result_wrong_args();
+    if (!$this->_safe_query_args()) return $this->_result_wrong_args();
 
     // Check rechten
     if ($this->args['table']==='res_assets' AND isset($this->args['path'])) {
@@ -171,8 +172,8 @@ class Table extends Api_Model {
         $this->args['filter'] = json2array($this->args['filter']);
       }
     }
-    // Grid resultaat?
-    if ( el('as_grid',$this->args,false) ) {
+    // Grid resultaat? (never for media: then only files of the given path may be returned)
+    if ( el('as_grid',$this->args,false) and !$is_media ) {
 
       // Reset order (hack)
       if ($this->data->is_menu_table()) {

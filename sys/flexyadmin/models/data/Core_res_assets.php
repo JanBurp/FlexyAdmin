@@ -234,6 +234,21 @@ Class Core_res_assets extends Data_Core {
    * @return mixed FALSE als niet gelukt, anders array_result van verwijderde data
    * @author Jan den Besten
    */
+  /**
+   * Security: logged in users (not super admins) may not change system/ownership fields of a file
+   * (changing file/path and then deleting the row would delete other files/folders).
+   */
+  protected function _update_insert( $type, $set = NULL, $where = NULL, $limit = NULL ) {
+    if (isset($set)) $this->set($set);
+    if ( $type==='UPDATE' and !empty($this->tm_set) ) {
+      $this->load->library('flexy_auth');
+      if ( $this->flexy_auth->logged_in() and !$this->flexy_auth->is_super_admin() ) {
+        $this->tm_set = array_diff_key( $this->tm_set, array_flip(array('file','path','user','b_exists','type')) );
+      }
+    }
+    return parent::_update_insert( $type, NULL, $where, $limit );
+  }
+
 	public function delete( $where = '', $limit = NULL, $reset_data = TRUE ) {
     $deleted_data = parent::delete($where,$limit,$reset_data);
     return $this->delete_files( $deleted_data );
@@ -268,6 +283,13 @@ Class Core_res_assets extends Data_Core {
    */
   public function delete_file($path,$file) {
 		$name = $this->config->item('ASSETSFOLDER').$path.'/'.$file;
+    // Security: only delete something that is really inside this assets folder (not the folder itself, no ../)
+    $real_folder = realpath( $this->config->item('ASSETSFOLDER').$path );
+    $real_name   = realpath( $name );
+    if ( !is_string($path) or !is_string($file) or $path==='' or $file==='' or preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $path.'/'.$file) ) return false;
+    if ( $real_name!==FALSE ) {
+      if ( $real_folder===FALSE or strpos($real_name, rtrim($real_folder,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)!==0 ) return false;
+    }
     $result=true;
     // A folder
     if (is_dir($name)) {
@@ -974,6 +996,8 @@ Class Core_res_assets extends Data_Core {
     if ($path==='_thumbcache') {
       $path = get_prefix($file,'___');
     }
+    // Security: folders that are not configured as assets folder are never served
+    if ( !$this->assets_folder_exists($path) ) return false;
     // Mag het bestand zowiezo worden getoond?
     if ( !$this->is_restricted($path) ) return true;
     // Heeft de user zowiezo geen rechten voor deze map?
@@ -1109,6 +1133,10 @@ Class Core_res_assets extends Data_Core {
     // Subfolder ?
     if ( isset($filter['folder']) ) {
       $folder = $filter['folder'];
+      // Security: folder comes from request, only allow plain (sub)folder names (used in REGEXP below)
+      if (!empty($folder) and (!is_string($folder) or !preg_match('/^[A-Za-z0-9_\-]+(\/[A-Za-z0-9_\-]+)*$/', $folder))) {
+        $folder = '___invalid_folder___';
+      }
       if (empty($folder)) {
         $this->where( 'NOT `file` REGEXP("\/")', NULL, FALSE);
       }

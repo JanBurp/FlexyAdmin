@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="<?=$language?>">
+<html lang="<?=html_escape((string) $language)?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -33,7 +33,7 @@
       <div class="form-group row" v-cloak>
         <label class="col-sm-3 form-control-label" for="alt" v-once>{{$lang.img_popup_alt}}</label>
         <div class="col-sm-9">
-          <input type="text" class="form-control" id="alt" name="alt" :value="mediaPopup.alt||'<?=$alt?>'">
+          <input type="text" class="form-control" id="alt" name="alt" :value="mediaPopup.alt||<?=html_escape(json_encode((string) $alt, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP))?>">
         </div>
       </div>
       
@@ -41,7 +41,7 @@
       <div class="form-group row" v-cloak>
         <label class="col-sm-3 form-control-label" for="alt" v-once>{{$lang.img_popup_src}}</label>
         <div class="col-sm-9">
-          <mediapicker id="src" name="src" value="<?=$src?>" path="<?=$path?>" :autoresize="true" :openpicker="true" @input="mediaPopupChanged"></mediapicker>
+          <mediapicker id="src" name="src" value="<?=html_escape((string) $src)?>" path="<?=html_escape((string) $path)?>" :autoresize="true" :openpicker="true" @input="mediaPopupChanged"></mediapicker>
         </div>
       </div>
 
@@ -54,8 +54,8 @@
 var _flexy = {
   'index_page'    : '<?=$index_page?>',
   'auth_token'    : '<?=$user['auth_token']?>',
-  'media_view'    : '<?=$user['str_filemanager_view']?>',
-  'language'      : '<?=$language?>',
+  'media_view'    : <?=json_encode((string) $user['str_filemanager_view'], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP)?>,
+  'language'      : <?=json_encode((string) $language, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP)?>,
   'language_keys' : JSON.parse('<?=addslashes(array2json($lang_keys))?>'),
   'tinymceOptions': '<?=array2json($tinymceOptions)?>',
 };
