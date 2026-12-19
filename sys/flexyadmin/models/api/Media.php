@@ -271,18 +271,24 @@ class Media extends Api_Model {
    * @author Jan den Besten
    */
   /**
-   * Security: returns $file if it is an existing file inside the assets folder $path, else FALSE
-   * Subfolders are allowed (sub/file.jpg), but no '.', '..', backslashes, NUL or directories.
+   * Security: returns $file if it is a safe filename inside the assets folder $path, else FALSE
+   * Subfolders are allowed (sub/file.jpg), but no '.', '..', empty segments, backslashes or NUL.
+   * If it exists it must be a file (not a directory) that is really inside the folder (no symlinks out).
+   * A missing file is allowed (e.g. updating the info of a file that is gone), it can't point outside the folder.
    */
   private function _safe_file($path, $file) {
     if (!is_string($file) or $file==='') return FALSE;
     foreach (explode('/',$file) as $segment) {
       if ($segment==='' or $segment==='.' or $segment==='..' or strpbrk($segment, "\\\0")!==FALSE) return FALSE;
     }
-    $folder    = realpath( $this->config->item('ASSETSFOLDER').$path );
-    $real_file = realpath( $this->config->item('ASSETSFOLDER').$path.'/'.$file );
-    if ($folder===FALSE or $real_file===FALSE or !is_file($real_file)) return FALSE;
-    if (strpos($real_file, rtrim($folder,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)!==0) return FALSE;
+    $folder = realpath( $this->config->item('ASSETSFOLDER').$path );
+    if ($folder===FALSE) return FALSE;
+    $name = $this->config->item('ASSETSFOLDER').$path.'/'.$file;
+    if (file_exists($name) or is_link($name)) {
+      $real_file = realpath($name);
+      if ($real_file===FALSE or !is_file($real_file)) return FALSE;
+      if (strpos($real_file, rtrim($folder,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)!==0) return FALSE;
+    }
     return $file;
   }
 

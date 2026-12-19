@@ -17,10 +17,15 @@
       <directory suffix="Test.php">flexyadmin/tests/commit</directory>
       <directory suffix="Test.php">flexyadmin/tests/fast</directory>
       <file>flexyadmin/tests/demo_db/models/DataTest.php</file>
+      <directory suffix="Test.php">flexyadmin/tests/security</directory>
     </testsuite>
     <!-- Real Unit tests, fast and no need for demo database -->
     <testsuite name="fast">
       <directory suffix="Test.php">flexyadmin/tests/fast</directory>
+    </testsuite>
+    <!-- Security regression tests -->
+    <testsuite name="security">
+      <directory suffix="Test.php">flexyadmin/tests/security</directory>
     </testsuite>
     <!-- Just test the frontend -->
     <testsuite name="frontend">

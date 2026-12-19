@@ -5672,6 +5672,7 @@ class Data_Core extends CI_Model
          * Als geen te verwijderen ids, dan zijn we al klaar
          */
         if (empty($ids)) {
+            $this->reset(); // Don't let the where conditions leak into the next query
             $this->query_info = array(
                 'affected_rows' => 0,
                 'affected_ids'  => $ids,
