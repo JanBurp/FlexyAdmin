@@ -1,3 +1,22 @@
+=3.5.73
+
+[nl]
+- Update naar CodeIgniter (pocketarc/codeigniter) 3.4.9 - diverse bugfixes en betere ondersteuning voor nieuwe PHP versies
+- PHP 8.5 en 8.6 ondersteuning (meldingen opgelost, o.a. kapotte header in admin login onder PHP 8.6)
+- Bug: fouten in wachtwoord-vergeten e-mail template (en) en database foutpagina opgelost
+- Media grid weergave: klikken op een bestand selecteert het alleen, opent geen preview meer in een nieuw tabblad
+- Diverse beveiligingsproblemen opgelost (o.a. Stats, Tools & Plugins)
+[/nl]
+
+[en]
+- Update to CodeIgniter (pocketarc/codeigniter) 3.4.9 - several bugfixes and better support for new PHP versions
+- PHP 8.5 and 8.6 ready (notices solved, including broken header on admin login with PHP 8.6)
+- Bug: fixed errors in forgot-password email template (en) and database error page
+- Media grid view: clicking a file only selects it, no longer opens a preview in a new tab
+- Fixed several security issues (incl. Stats, Tools & Plugins)
+[/en]
+
+
 =3.5.72
 
 [nl]

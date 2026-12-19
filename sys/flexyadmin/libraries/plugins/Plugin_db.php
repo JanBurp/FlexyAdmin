@@ -24,11 +24,20 @@ class Plugin_db extends Plugin {
    */
 	public function _admin_api($args=NULL) {
 		$action = array_shift($args);
-		if (method_exists($this,$action)) {
+		// Security: only these actions can be called
+		if (in_array($action, array('backup','export'), TRUE)) {
 			return $this->$action($args);
 		}
 		return '';
 	}
+
+  /**
+   * Security: tables a non super admin may export: tables with rights, no cfg_ and log_ tables
+   */
+  private function _exportable_tables() {
+    $tables = $this->CI->flexy_auth->get_table_rights(RIGHTS_SHOW);
+    return array_values(not_filter_by($tables, array('cfg','log')));
+  }
 
   private function _filename() {
 		$name=$this->CI->data->table('tbl_site')->get_field("url_url");
@@ -74,6 +83,14 @@ class Plugin_db extends Plugin {
 		$type = array_shift($args);
 		$file = array_shift($args);
 		$hash = array_shift($args);
+		// Security: non super admins only get tables they have rights for (no cfg_users etc.)
+		if (!$this->CI->flexy_auth->is_super_admin()) {
+			$allowed = $this->_exportable_tables();
+			$tables  = ($type==='select') ? array_values(array_intersect($args,$allowed)) : $allowed;
+			if (empty($tables)) return 'No rights';
+			$type = 'select';
+			$args = $tables;
+		}
 		switch ($type) {
 		  case 'complete':
 			$sql = $this->CI->dbutil->backup($backup_prefs);

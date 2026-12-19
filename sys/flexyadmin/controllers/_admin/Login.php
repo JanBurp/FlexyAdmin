@@ -20,7 +20,8 @@ class Login extends MY_Controller {
       $lang=substr($_SERVER['HTTP_ACCEPT_LANGUAGE'], 0, 2);
     }
     if (empty($lang) or !in_array($lang,$this->config->item('ADMIN_LANGUAGES'))) {
-		  $lang = array_shift($this->config->item('ADMIN_LANGUAGES'));
+		  $langs = $this->config->item('ADMIN_LANGUAGES');
+		  $lang = reset($langs);
     }
     $this->language = $lang;
     $this->lang->load('login',$lang);

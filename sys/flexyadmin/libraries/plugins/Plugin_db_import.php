@@ -30,7 +30,7 @@
    }
 
 
-	public function _admin_api($args=NULL,$help) {
+	public function _admin_api($args=NULL,$help=array()) {
 		if (!$this->CI->flexy_auth->is_super_admin()) return;
     $this->add_message('<b>'.$help['short'].'</b><br>'.$help['long'].'<hr>');
     

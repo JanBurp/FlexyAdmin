@@ -19,7 +19,6 @@ class InputLibraryTest extends CITestCase {
     // $config['global_xss_filtering'] on/off for a single call without rebooting
     // the whole app (it's normally only read once, in MY_Input::__construct()).
     $this->enable_xss_prop = new ReflectionProperty('MY_Input', '_enable_xss');
-    $this->enable_xss_prop->setAccessible(true);
   }
 
   protected function tearDown() :void {
@@ -29,7 +28,6 @@ class InputLibraryTest extends CITestCase {
 
   public function testCleanInputKeysRejectsDisallowedCharacters() {
     $clean = new ReflectionMethod('MY_Input', '_clean_input_keys');
-    $clean->setAccessible(true);
 
     // Allowed: alpha-numeric, colon, underscore, slash, pipe, dash
     $this->assertSame('a-b_c:d/e|f', $clean->invoke($this->CI->input, 'a-b_c:d/e|f'));

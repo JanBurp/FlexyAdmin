@@ -49,7 +49,6 @@ class AjaxController extends BasicController {
 		parent::__construct();
 		if (empty($name) or is_array($name)) $name=strtolower(get_class($this));
     $this->name=$name;
-    return $this;
 	}
 
   /**

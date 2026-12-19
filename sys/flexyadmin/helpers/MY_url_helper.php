@@ -241,7 +241,6 @@ function test_url($url) {
       return FALSE;
     }
     // trace_([$url,$httpCode,$response]);
-    curl_close($handle);
     return TRUE;
   }
 

@@ -153,8 +153,13 @@ class Ajax extends AjaxController {
   public function plugin() {
 		$args=func_get_args();
     $plugin=array_shift($args);
-    // load the plugin
     $plugin_name='plugin_'.$plugin;
+    // Security: only for logged in users with rights for this plugin (see Plugin_handler::allowed_to_call)
+    if ( !$this->flexy_auth->logged_in() or !isset($this->plugin_handler) or !$this->plugin_handler->allowed_to_call($plugin_name) ) {
+      $this->output->set_status_header('401');
+      return $this->_result( array('error'=>lang('ajax_error_no_rights')) );
+    }
+    // load the plugin
     $this->load->library('plugins/plugin_'.$plugin,$plugin_name);
     // Call the plugin
     $result = call_user_func_array( array( $this->$plugin_name,'_ajax_api'), $args);

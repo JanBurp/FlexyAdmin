@@ -515,7 +515,7 @@ function max_length($txt,$len=100,$type='LINES',$closetags=false,$strip_tags='')
 			$out=$line;
 			break;
 		case 'LINES':
-		default;
+		default:
 			$lines=explode('. ',$txt);
       $out='';
       foreach ($lines as $line) {

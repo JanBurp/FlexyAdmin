@@ -39,12 +39,7 @@
 				break;
 			case 1102:
 			case 1049:
-				echo "Set your database table correct in '".SITEPATH."config/database.php' or '".SITEPATH."config/database_local.php'.<br/><br/>Known databases:<ul>";
-				$db_list = mysql_list_dbs();
-				while ($row = mysql_fetch_object($db_list)) {
-		     echo '<li>'.$row->Database.'</li>';
-				}
-				echo '</ul>';
+				echo "Set your database table correct in '".SITEPATH."config/database.php' or '".SITEPATH."config/database_local.php'.";
 				break;
 
 			default:

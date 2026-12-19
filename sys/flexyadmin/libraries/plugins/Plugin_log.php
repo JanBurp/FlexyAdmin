@@ -118,6 +118,8 @@ class Plugin_log extends Plugin {
 			$form->set_data($data,'Logfiles');
 
 			$file=$this->CI->input->post('logfiles');
+			// Security: only one of the listed logfiles (no path traversal), default the newest
+			if (!is_string($file) or !isset($options[$file])) $file=current($options);
 			$this->from=$this->CI->input->post('from');
 			$this->search=$this->CI->input->post('search');
 			$data['logfiles']['value']=$file;
@@ -131,10 +133,14 @@ class Plugin_log extends Plugin {
       }
       
       // Read and filter logfile
-			$currentLog=read_file_filter( $this->CI->config->item('log_path').$file, array($this,'_log_filter')  );
+			$currentLog='';
+			if ($file and is_file($this->CI->config->item('log_path').$file)) {
+				$currentLog=read_file_filter( $this->CI->config->item('log_path').$file, array($this,'_log_filter')  );
+			}
       
 			$this->add_message($form->render());
-			$this->add_message(div('after_form').h($file,1).'<pre>'.$currentLog.'<pre>'._div());
+			// Security: logs can contain visitor data (urls, user agents), so escape
+			$this->add_message(div('after_form').h(html_escape((string) $file),1).'<pre>'.html_escape($currentLog).'</pre>'._div());
 		}
 		return $this->show_messages();
 	}

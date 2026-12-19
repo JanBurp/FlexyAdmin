@@ -15,6 +15,12 @@ class Ajax extends CI_Controller {
 	}
 
   public function index() {
+    // Security: this is a test page for the frontend ajax modules, only for super admins
+    $this->load->library('flexy_auth');
+    if ( !$this->flexy_auth->logged_in() or !$this->flexy_auth->is_super_admin() ) {
+      $this->output->set_status_header('401');
+      return;
+    }
     $args=func_get_args();
     $library=array_shift($args);
     if ($library and file_exists(SITEPATH.'libraries/Ajax_'.$library.'.php')) {

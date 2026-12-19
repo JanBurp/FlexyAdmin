@@ -94,7 +94,6 @@ function get_vimeo_info($id,$var='') {
 		$output = unserialize($curl);
 		if (isset($output[0])) {
 			$output = $output[0];
-			curl_close($ch);
 			if (empty($var))
 				return $output;
 			else

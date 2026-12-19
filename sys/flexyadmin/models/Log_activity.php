@@ -137,7 +137,7 @@ class Log_activity extends CI_Model {
   public function get_mailbox() {
     if (!$this->db->table_exists('log_activity')) return array();
     $log = $this->data->table('log_activity')->select('tme_timestamp,stx_activity')->where('str_activity_type','email')->get_result();
-    $mails = array();
+    $emails = array();
     foreach ($log as $key => $row) {
       $mail = array(
         'date' => $row['tme_timestamp'],

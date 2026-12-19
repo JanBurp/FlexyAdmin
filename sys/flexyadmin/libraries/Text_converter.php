@@ -33,7 +33,6 @@ class Text_converter {
    */
   public function __construct($settings=array()) {
     $this->initialize($settings);
-    return $this;
   }
 
   /**

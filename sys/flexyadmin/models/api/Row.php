@@ -179,6 +179,9 @@ class Row extends Api_Model {
    */
   public function index() {
     $rights=RIGHTS_NO;
+
+    // Security: no raw SQL in where/select
+    if (!$this->_safe_query_args()) return $this->_result_wrong_args();
     
     // Media?
     $is_media = (isset($this->args['path']) and $this->args['table']==='res_assets');
@@ -186,6 +189,11 @@ class Row extends Api_Model {
       $is_media = true;
       $this->args['path']  = substr($this->args['table'],6);
       $this->args['table'] = 'res_assets';
+    }
+
+    // Security: media rows can only be used if they are in the given path (rights are per path)
+    if ( $is_media and isset($this->args['where']) and $this->args['where']!==-1 ) {
+      if ( !$this->_media_rows_in_path($this->args['where'], $this->args['path']) ) return $this->_result_norights();
     }
 
     // Check rechten (als nog niet ingesteld)
@@ -248,6 +256,23 @@ class Row extends Api_Model {
    * @return array
    * @author Jan den Besten
    */
+  /**
+   * Security: are all the rows (ids in $where) in res_assets in the given $path?
+   */
+  private function _media_rows_in_path($where, $path) {
+    if (!is_array($where)) $where = array($where);
+    $ids = array();
+    foreach ($where as $id) {
+      if (is_string($id) and substr($id,0,1)==='_') $id = substr($id,1); // copy
+      if (!is_numeric($id)) return FALSE;
+      $ids[] = (int) $id;
+    }
+    $ids = array_unique($ids);
+    if (empty($ids) or !is_string($path)) return FALSE;
+    $count = $this->db->where_in('id',$ids)->where('path',$path)->count_all_results('res_assets');
+    return ( $count===count($ids) );
+  }
+
   private function _get_row() {
     $args=$this->_clean_args(array('table','where','select'));
     $this->data->table( $args['table'] );

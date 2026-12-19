@@ -7,6 +7,12 @@ class Plugin_mailbox extends Plugin {
 	}
 
   public function _admin_api($args) {
+    // Security: the mailbox contains all sent emails, only for super admins
+    if (!$this->CI->flexy_auth->is_super_admin()) {
+      $this->CI->lang->load('vue');
+      return '<p class="text-danger">'.lang('vue_api_error_401').'</p>';
+    }
+
     $action = 'list';
     if (isset($args[0])) {
       $action = $args[0];
@@ -22,7 +28,8 @@ class Plugin_mailbox extends Plugin {
         return $out;
         break;
       case 'show':
-        $key = $args[1];
+        $key = el(1,$args);
+        if (!isset($emails[$key])) return '<p class="text-danger">Email not found.</p>';
         $this->add_content( $this->view('admin/plugins/mail',array('email'=>$emails[$key])) );
         break;
       case 'list':

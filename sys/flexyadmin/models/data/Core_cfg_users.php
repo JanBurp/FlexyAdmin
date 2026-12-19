@@ -14,7 +14,12 @@ Class Core_cfg_users extends Data_Core {
   private $show_groups=FALSE;
   private $only_these_users = array();
   private $user_action = 'password'; // 'visitor'
-  
+
+  /**
+   * Fields a user may change in his/her own row, if the user has no normal edit rights for cfg_users
+   */
+  private $own_user_fields = array('str_username','email_email','gpw_password','str_language','str_filemanager_view','str_last_version');
+
 
   public function __construct() {
     parent::__construct();
@@ -85,6 +90,35 @@ Class Core_cfg_users extends Data_Core {
 	protected function _update_insert( $type, $set = NULL, $where = NULL, $limit = NULL ) {
     // Geef de set alvast door en test deze ook alvast
     if (isset($set)) $this->set($set);
+
+    // Security: restrict which fields a logged in user may change
+    if ( $this->user_id and !empty($this->tm_set) ) {
+      if ( $this->flexy_auth->has_rights($this->settings['table']) < RIGHTS_EDIT ) {
+        // Only rights via own row: keep only safe fields (no groups, b_active etc.)
+        $allowed = array_flip( array_merge($this->own_user_fields, array($this->settings['primary_key'])) );
+        $removed = array_diff_key($this->tm_set, $allowed);
+        if ($removed) log_message('info', 'cfg_users: removed not allowed fields for own user: '.implode(',',array_keys($removed)));
+        $this->tm_set = array_intersect_key($this->tm_set, $allowed);
+      }
+      elseif ( !$this->allowed_to_edit_users ) {
+        // Not allowed to edit users: never change groups
+        $groups_name = el(array('relations','many_to_many','rel_users__groups','result_name'), $this->settings, 'cfg_user_groups');
+        unset($this->tm_set[$groups_name], $this->tm_set['rel_users__groups']);
+      }
+      elseif ( !$this->flexy_auth->is_super_admin() ) {
+        // Allowed to edit users, but not super admin: only groups that are not higher than the own highest group
+        $groups_name = el(array('relations','many_to_many','rel_users__groups','result_name'), $this->settings, 'cfg_user_groups');
+        foreach (array_unique(array($groups_name,'rel_users__groups')) as $name) {
+          if (isset($this->tm_set[$name]) and !$this->_allowed_groups($this->tm_set[$name])) {
+            $this->query_info['validation'] = FALSE;
+            $this->query_info['validation_errors'] = array($name => langp('no_minimal_rights_for',$name));
+            $this->reset();
+            return FALSE;
+          }
+        }
+      }
+    }
+
     if (empty( $this->tm_set )) {
       $this->reset();
       return FALSE;
@@ -127,6 +161,8 @@ Class Core_cfg_users extends Data_Core {
 
     // Controleer of eigen username/wachtwoord is aangepast, dan moet namenlijk opnieuw worden ingelogd
     $changedUser = ( isset($this->tm_set['str_username']) or isset($this->tm_set['gpw_password']) );
+    // Security: non super admins can only update users they may see (same or less rights)
+    if ( $type==='UPDATE' ) $this->_where_only_these_users();
     $id = parent::_update_insert($type,NULL,$where,$limit);
     if ($id and $changedUser) {
       if ( $id==$this->user_id ) {
@@ -138,6 +174,42 @@ Class Core_cfg_users extends Data_Core {
   }
   
   
+  /**
+   * Security: non super admins can only delete users they may see (same or less rights)
+   */
+  public function delete( $where = '', $limit = NULL, $reset_data = TRUE ) {
+    $this->_where_only_these_users();
+    return parent::delete($where,$limit,$reset_data);
+  }
+
+  /**
+   * Security: for a logged in non super admin, limit the query to the users he/she may see/change
+   */
+  private function _where_only_these_users() {
+    if ( $this->user_id and !$this->flexy_auth->is_super_admin() ) {
+      $ids = $this->only_these_users;
+      if (empty($ids)) $ids = array(-1);
+      $this->where_in( $this->settings['table'].'.'.$this->settings['primary_key'], $ids );
+    }
+    return $this;
+  }
+
+  /**
+   * Security: are these group ids not higher than the own highest group? (lower id = more rights)
+   */
+  private function _allowed_groups($groups) {
+    if (!is_array($groups)) $groups = preg_split('/[,|]/', (string) $groups);
+    $own = array_keys((array) $this->groups);
+    if (empty($own)) return FALSE;
+    $own_min = min($own);
+    foreach ($groups as $key => $group) {
+      if (is_array($group)) $group = el('id',$group, $key);
+      if ($group==='' or $group===NULL) continue;
+      if (!is_numeric($group) or (int) $group < $own_min) return FALSE;
+    }
+    return TRUE;
+  }
+
   /**
    * Zorg ervoor:
    * - Dat alleen users teruggegeven kunnen worden die dezelfde rechten hebben of meer.
