@@ -59,6 +59,7 @@ class Stats
      */
     public function clean_up()
     {
+        if (!$this->CI->db->table_exists($this->table)) return 0;
         $this->CI->db->where('tme_date_time <', date('Y-m-d H:i:s', time() - (3 * TIME_MONTH)));
         $this->CI->db->delete($this->table);
         return $this->CI->db->affected_rows();
