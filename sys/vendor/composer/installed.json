@@ -933,17 +933,17 @@
         },
         {
             "name": "pocketarc/codeigniter",
-            "version": "3.4.4",
-            "version_normalized": "3.4.4.0",
+            "version": "3.4.9",
+            "version_normalized": "3.4.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pocketarc/codeigniter.git",
-                "reference": "fb57d3519fa929a35e78e279c3dcdd5cc47b2456"
+                "reference": "65b272311d157258893ad0ce62915d5e7d942782"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pocketarc/codeigniter/zipball/fb57d3519fa929a35e78e279c3dcdd5cc47b2456",
-                "reference": "fb57d3519fa929a35e78e279c3dcdd5cc47b2456",
+                "url": "https://api.github.com/repos/pocketarc/codeigniter/zipball/65b272311d157258893ad0ce62915d5e7d942782",
+                "reference": "65b272311d157258893ad0ce62915d5e7d942782",
                 "shasum": ""
             },
             "require": {
@@ -956,14 +956,15 @@
             "suggest": {
                 "paragonie/random_compat": "Provides better randomness in PHP 5.x"
             },
-            "time": "2026-07-18T22:23:24+00:00",
+            "time": "2026-11-21T23:58:20+00:00",
+            "published-time": "2026-11-22T03:24:56+00:00",
             "type": "project",
             "installation-source": "dist",
             "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
-            "description": "Actively maintained CodeIgniter 3 fork with support for PHP 5.4 - PHP 8.5 (and beyond). Fully backward compatible.",
+            "description": "Actively maintained CodeIgniter 3 fork with support for PHP 5.4 - PHP 8.7 (and beyond). Fully backward compatible.",
             "homepage": "https://github.com/pocketarc/codeigniter",
             "support": {
                 "issues": "https://github.com/pocketarc/codeigniter/issues",

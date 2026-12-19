@@ -1,3 +1,16 @@
+=3.5.73
+
+[nl]
+- Update naar CodeIgniter (pocketarc/codeigniter) 3.4.9 - diverse bugfixes en betere ondersteuning voor nieuwe PHP versies
+- PHP 8.5 ondersteuning (meldingen opgelost)
+[/nl]
+
+[en]
+- Update to CodeIgniter (pocketarc/codeigniter) 3.4.9 - several bugfixes and better support for new PHP versions
+- PHP 8.5 ready (notices solved)
+[/en]
+
+
 =3.5.72
 
 [nl]
